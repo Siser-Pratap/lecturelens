@@ -1,0 +1,34 @@
+# LectureLens
+
+Chat with any lecture video. Paste a YouTube link to get notes, a quiz, and answers that jump to the exact timestamp.
+
+> Prototype in progress. See [phase-workplan.md](phase-workplan.md) for the plan.
+
+## Stack
+
+React (Vite) + Tailwind · FastAPI · sentence-transformers · ChromaDB · LLM API
+
+## Run locally
+
+**Backend**
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # add your LLM API key (needed from Phase 3)
+uvicorn main:app --reload
+```
+
+API docs: http://localhost:8000/docs
+
+**Frontend** (in a second terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+App: http://localhost:5173

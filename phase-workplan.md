@@ -1,0 +1,119 @@
+# LectureLens – Phase-wise Work Plan (Prototype)
+
+**Goal:** a working end-to-end prototype running locally.
+Paste a YouTube URL → transcript → notes → quiz → chat with clickable timestamps.
+
+**Out of scope for the prototype:** login, user library, Whisper fallback, caching, deployment, Node backend.
+
+---
+
+## Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | React (Vite) + Tailwind | Existing stack |
+| Backend | Python FastAPI | All AI libraries are in Python |
+| Transcript | `youtube-transcript-api` | Captions with timestamps, no API key |
+| Embeddings | `sentence-transformers` (`all-MiniLM-L6-v2`) | Free, runs on CPU |
+| Vector store | ChromaDB (local) | No setup or account |
+| LLM | One API (OpenAI / Gemini / Groq) | Wrapped in one function, easy to swap |
+
+## Folder structure
+
+```
+lecturelens/
+├── phase-workplan.md
+├── README.md
+├── backend/
+│   ├── main.py          # FastAPI routes
+│   ├── transcript.py    # fetch + chunk
+│   ├── vectorstore.py   # embed + store + search
+│   ├── llm.py           # one function to call the LLM
+│   ├── generate.py      # notes + quiz prompts
+│   ├── requirements.txt
+│   └── .env             # LLM API key (never committed)
+└── frontend/
+    └── src/
+        ├── App.jsx
+        └── components/
+            ├── UrlInput.jsx
+            ├── VideoPlayer.jsx
+            ├── Notes.jsx
+            ├── Quiz.jsx
+            └── Chat.jsx
+```
+
+---
+
+## Phase 0 – Setup (½ day)
+
+- [ ] Create folders, Python virtual env, FastAPI hello-world
+- [ ] Vite React app with Tailwind
+- [ ] Get an LLM API key, put it in `backend/.env`
+- [ ] Git repo + GitHub remote, `.gitignore` (venv, node_modules, .env, chroma data)
+
+**Done when:** `localhost:8000/docs` opens, and the React app calls `/health` and shows "ok".
+
+## Phase 1 – Transcript and chunking (1 day)
+
+- [ ] `transcript.py`: extract video ID from `youtube.com/watch?v=` and `youtu.be/` URLs
+- [ ] Fetch transcript segments (text + start time)
+- [ ] Group segments into ~300–500 word chunks, each keeping `start_time`
+- [ ] Endpoint `POST /process` with `{url}` → video ID + chunk count
+
+**Done when:** a real lecture URL returns sensible chunks with correct start times (spot-check against the video).
+
+## Phase 2 – Embeddings and retrieval (1 day)
+
+- [ ] `vectorstore.py`: embed each chunk, store in ChromaDB with metadata `{video_id, start_time}`
+- [ ] `search(video_id, question, k=4)` → top chunks with scores
+- [ ] Write a manual NumPy cosine-similarity version once and compare with ChromaDB (interview prep)
+
+**Done when:** "what is recursion?" returns chunks that actually discuss recursion.
+
+## Phase 3 – Chat with timestamps (1–2 days)
+
+- [ ] `llm.py`: single `ask_llm(prompt)` function
+- [ ] Endpoint `POST /chat` with `{video_id, question}`
+- [ ] Prompt gives each chunk with its `[mm:ss]` label; answer only from chunks, cite timestamps, else "not covered in this video"
+- [ ] If best similarity is very low, return "not covered" without calling the LLM
+
+**Done when:** answers carry correct timestamps and off-topic questions get "not covered".
+
+## Phase 4 – Notes and quiz (1 day)
+
+- [ ] `generate.py`: notes prompt (headings + bullets)
+- [ ] Quiz prompt: 10 MCQs returned as JSON; validate, retry once on bad JSON
+- [ ] Long videos: summarise in batches of chunks, then combine
+- [ ] Endpoints `POST /notes`, `POST /quiz`
+
+**Done when:** both return well-structured output for a 30–60 minute lecture.
+
+## Phase 5 – Frontend (2 days)
+
+- [ ] `UrlInput`: paste link, "processing…" state
+- [ ] `VideoPlayer`: YouTube IFrame API, exposes `seekTo(seconds)`
+- [ ] Tabs: Notes | Quiz | Chat
+- [ ] `Chat`: regex `[mm:ss]` in answers → buttons that seek the player
+- [ ] `Quiz`: choose answer, show right/wrong, final score
+
+**Done when:** the full flow works in the browser without touching the terminal.
+
+## Phase 6 – Polish for demo (1 day)
+
+- [ ] Errors: invalid URL, no captions, LLM failure
+- [ ] Pick 2 good demo videos, test end to end
+- [ ] README: setup steps, architecture diagram, screenshots
+- [ ] Record a 2-minute backup demo video
+
+**Done when:** someone else can clone, follow the README and run it.
+
+**Total: ~7–9 working days.**
+
+---
+
+## Things to watch for
+
+- **No captions:** some videos have none — show a clear error; pick demo videos with captions.
+- **YouTube blocking:** transcript fetching works locally but can be blocked from cloud servers. Only matters if deployed later.
+- **Model download:** the embedding model downloads ~90 MB on first run, so the first request is slow.
