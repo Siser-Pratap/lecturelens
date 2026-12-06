@@ -13,9 +13,9 @@ from generate import (
     parse_json,
     shuffle_options,
     spread_chunks,
-    strip_latex,
     validate_questions,
 )
+from formatting import strip_latex
 from llm import LLMError
 from transcript import format_timestamp
 

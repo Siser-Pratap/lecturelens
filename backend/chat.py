@@ -8,6 +8,7 @@ those chunks -> keep only timestamps that belong to the chunks we sent.
 import re
 from typing import Callable
 
+from formatting import strip_latex
 from llm import ask_llm
 
 TOP_K = 4
@@ -31,6 +32,9 @@ Rules:
 - After each point, cite the excerpt it came from with its time label in square
   brackets, exactly as written, for example [12:34]. Cite one label per bracket.
 - Be clear and concise: 2-6 sentences, or a few short bullet points.
+- Write maths as plain text, e.g. O(n log n), not LaTeX.
+- Don't comment on the excerpts' wording or whether an exact phrase appears;
+  just answer the question.
 - If the excerpts do not answer the question, reply with exactly: {token}
 
 Excerpts:
@@ -97,7 +101,7 @@ def answer_question(store, video_id: str, question: str, ask: Callable[[str], st
     if raw.strip().upper().startswith(NOT_COVERED_TOKEN):  # the model says the excerpts lack the answer
         return not_covered
 
-    answer, cited = clean_citations(raw, chunks)
+    answer, cited = clean_citations(strip_latex(raw), chunks)
     return {
         "answer": answer,
         "covered": True,

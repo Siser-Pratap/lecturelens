@@ -77,6 +77,12 @@ def test_answer_returns_citations_and_sources():
     assert len(llm.prompts) == 1
 
 
+def test_answer_strips_latex():
+    llm = FakeLLM("Linear time for $n$ items, $O(n)$ [1:43:43].")
+    result = answer_question(StubStore(CHUNKS), "vid", "q", ask=llm)
+    assert result["answer"] == "Linear time for n items, O(n) [1:43:43]."
+
+
 def test_low_similarity_skips_the_llm():
     weak = [{**c, "score": MIN_SCORE - 0.15} for c in CHUNKS]
     llm = FakeLLM("should not be called")

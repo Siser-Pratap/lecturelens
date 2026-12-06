@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Optional
 
 from chat import clean_citations, to_seconds
+from formatting import strip_latex
 from llm import LLMError, ask_llm
 
 NOTES_BATCH_WORDS = 6000  # ~40 minutes of speech per notes batch
@@ -75,25 +76,6 @@ Rules:
 
 Notes:
 {parts}"""
-
-
-LATEX_REPLACEMENTS = [
-    (r"\\mathcal\{O\}", "O"), (r"\\Theta", "Θ"), (r"\\Omega", "Ω"), (r"\\times", "×"),
-    (r"\\cdot", "·"), (r"\\le(q)?\b", "≤"), (r"\\ge(q)?\b", "≥"), (r"\\log\b", "log"),
-    (r"\\(text|mathrm)\{([^{}]*)\}", r"\2"),
-]
-
-
-def strip_latex(text: str) -> str:
-    """'$O(n \\log n)$' -> 'O(n log n)'. Only touches short inline $...$ spans, not code."""
-    def plain(match: re.Match) -> str:
-        inner = match.group(1)
-        for pattern, repl in LATEX_REPLACEMENTS:
-            inner = re.sub(pattern, repl, inner)
-        return re.sub(r"\s+", " ", inner).strip()
-
-    parts = re.split(r"(```.*?```|`[^`\n]*`)", text, flags=re.S)  # leave code untouched
-    return "".join(p if p.startswith("`") else re.sub(r"\$(\S(?:[^$\n]{0,78}\S)?)\$", plain, p) for p in parts)
 
 
 def batch_chunks(chunks: list[dict], max_words: int = NOTES_BATCH_WORDS) -> list[list[dict]]:
