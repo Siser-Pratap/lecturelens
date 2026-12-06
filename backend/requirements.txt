@@ -1,3 +1,6 @@
 fastapi==0.165.2
 uvicorn[standard]==0.55.0
 python-dotenv==1.2.4
+youtube-transcript-api==1.2.6
+pytest
+httpx

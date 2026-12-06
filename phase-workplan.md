@@ -47,19 +47,19 @@ lecturelens/
 
 ## Phase 0 – Setup (½ day)
 
-- [ ] Create folders, Python virtual env, FastAPI hello-world
-- [ ] Vite React app with Tailwind
-- [ ] Get an LLM API key, put it in `backend/.env`
-- [ ] Git repo + GitHub remote, `.gitignore` (venv, node_modules, .env, chroma data)
+- [x] Create folders, Python virtual env, FastAPI hello-world
+- [x] Vite React app with Tailwind
+- [ ] Get an LLM API key (needed from Phase 3), put it in `backend/.env`
+- [x] Git repo (GitHub remote: pending), `.gitignore` (venv, node_modules, .env, chroma data)
 
 **Done when:** `localhost:8000/docs` opens, and the React app calls `/health` and shows "ok".
 
 ## Phase 1 – Transcript and chunking (1 day)
 
-- [ ] `transcript.py`: extract video ID from `youtube.com/watch?v=` and `youtu.be/` URLs
-- [ ] Fetch transcript segments (text + start time)
-- [ ] Group segments into ~300–500 word chunks, each keeping `start_time`
-- [ ] Endpoint `POST /process` with `{url}` → video ID + chunk count
+- [x] `transcript.py`: extract video ID from `youtube.com/watch?v=` and `youtu.be/` URLs
+- [x] Fetch transcript segments (text + start time)
+- [x] Group segments into ~300–500 word chunks, each keeping `start_time`
+- [x] Endpoint `POST /process` with `{url}` → video ID + chunk count
 
 **Done when:** a real lecture URL returns sensible chunks with correct start times (spot-check against the video).
 

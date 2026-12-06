@@ -23,6 +23,20 @@ uvicorn main:app --reload
 
 API docs: http://localhost:8000/docs
 
+**Tests**
+
+```bash
+cd backend && source .venv/bin/activate
+python -m pytest -q tests
+```
+
+**Try Phase 1** (with the backend running)
+
+```bash
+curl -X POST localhost:8000/process -H "Content-Type: application/json" \
+  -d '{"url": "https://www.youtube.com/watch?v=8hly31xKli0"}'
+```
+
 **Frontend** (in a second terminal)
 
 ```bash
