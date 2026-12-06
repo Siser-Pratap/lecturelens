@@ -124,3 +124,26 @@ def test_chat_endpoint_llm_failure_is_502(client, monkeypatch):
 
 def test_chat_endpoint_rejects_empty_question(client):
     assert client.post("/chat", json={"video_id": "vid", "question": ""}).status_code == 422
+
+
+# ---------- LLM error messages ----------
+
+from llm import _friendly_message
+
+
+class _ApiError(Exception):
+    def __init__(self, code, text=""):
+        super().__init__(text)
+        self.code = code
+
+
+@pytest.mark.parametrize("exc, expected", [
+    (_ApiError(429), "busy or the free quota"),
+    (_ApiError(400, "API key not valid. Please pass a valid API key."), "rejected the API key"),
+    (_ApiError(403), "rejected the API key"),
+    (_ApiError(404), "model 'gemini-x' isn't available"),
+    (TimeoutError("timed out"), "took too long"),
+    (_ApiError(500), "The AI service failed (_ApiError)"),
+])
+def test_llm_error_messages(exc, expected):
+    assert expected in _friendly_message(exc, "gemini-x")

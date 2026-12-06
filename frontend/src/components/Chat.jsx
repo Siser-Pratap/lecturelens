@@ -3,13 +3,16 @@ import { askQuestion } from "../api";
 import { MarkdownWithTimestamps, TimestampButton } from "../timestamps";
 import { Spinner } from "./Status";
 
-// Checked against real lectures: these clear the "not covered" cut-off (vaguer ones like
-// "What should I remember?" don't match any chunk well enough and get refused).
-const SUGGESTIONS = [
-  "What are the key concepts covered in this lecture?",
-  "Summarize what this lecture teaches.",
-  "Explain the key idea with an example.",
-];
+/**
+ * Suggested questions come from the notes' section topics: generic ones ("What is this lecture
+ * about?") match no single passage and often score under the "not covered" cut-off, while
+ * "Explain: <topic>" scored 0.53-0.75 on real lectures. Picks 3 topics spread across the video.
+ */
+function suggestionsFrom(topics) {
+  if (!topics?.length) return [];
+  const picks = topics.length <= 3 ? topics : [0, 1, 2].map((i) => topics[Math.round((i * (topics.length - 1)) / 2)]);
+  return [...new Set(picks)].map((t) => `Explain: ${t}`);
+}
 
 function AssistantMessage({ message, onSeek }) {
   const lookup = useMemo(
@@ -44,11 +47,12 @@ function AssistantMessage({ message, onSeek }) {
   );
 }
 
-export default function Chat({ videoId, onSeek }) {
+export default function Chat({ videoId, onSeek, topics }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef(null);
+  const suggestions = useMemo(() => suggestionsFrom(topics), [topics]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -78,7 +82,7 @@ export default function Chat({ videoId, onSeek }) {
             <p className="font-medium text-slate-700">Ask anything about this lecture</p>
             <p className="mt-1 text-sm text-slate-500">Answers come only from the video and link to the moment it was said.</p>
             <div className="mt-5 flex flex-col items-center gap-2">
-              {SUGGESTIONS.map((s) => (
+              {suggestions.map((s) => (
                 <button
                   key={s}
                   type="button"

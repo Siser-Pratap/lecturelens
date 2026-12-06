@@ -132,7 +132,7 @@ Rules:
 - Write maths as plain text, e.g. O(n log n), not LaTeX.
 - "explanation": one sentence saying why the answer is right.
 - "timestamp": the time label of the excerpt the question is based on,
-  copied exactly, e.g. "12:34".
+  copied exactly as a string with its colons, e.g. "12:34" or "1:02:05".
 
 Reply with JSON only, in this shape:
 {{"questions": [{{"question": "...", "answer": "...",
@@ -156,6 +156,18 @@ def parse_json(raw: str):
     """json.loads that tolerates a ```json fence around the reply."""
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
     return json.loads(text)
+
+
+def normalise_label(label: str) -> str:
+    """'[2:33:35]' -> '2:33:35'. Gemini sometimes drops the colons in JSON: '23335' -> '2:33:35'."""
+    label = label.strip("[] ")
+    if label.isdigit() and 3 <= len(label) <= 6:
+        parts = []
+        while len(label) > 2:
+            parts.insert(0, label[-2:])
+            label = label[:-2]
+        label = ":".join([label] + parts)
+    return label
 
 
 def validate_questions(data, chunks: list[dict]) -> list[dict]:
@@ -182,7 +194,7 @@ def validate_questions(data, chunks: list[dict]) -> list[dict]:
 
         chunk = None
         try:
-            chunk = by_second.get(to_seconds(str(q.get("timestamp", "")).strip("[] ")))
+            chunk = by_second.get(to_seconds(normalise_label(str(q.get("timestamp", "")))))
         except ValueError:
             pass  # not a time label; the question is still fine without one
 

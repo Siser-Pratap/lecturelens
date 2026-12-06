@@ -35,6 +35,20 @@ def _client():
     return genai.Client(api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT_MS))
 
 
+def _friendly_message(exc: Exception, model: str) -> str:
+    """Turn an SDK error into something a student (or the developer) can act on."""
+    code, text = getattr(exc, "code", None), str(exc)
+    if code == 429:
+        return "The AI service is busy or the free quota is used up. Wait a minute and try again."
+    if code in (401, 403) or "API key not valid" in text:
+        return "The AI service rejected the API key. Check LLM_API_KEY in backend/.env."
+    if code == 404:
+        return f"The AI model '{model}' isn't available. Set LLM_MODEL in backend/.env to another model."
+    if "timeout" in type(exc).__name__.lower() or "timed out" in text.lower():
+        return "The AI service took too long to answer. Please try again."
+    return f"The AI service failed ({type(exc).__name__}). Please try again."
+
+
 def ask_llm(prompt: str, temperature: float = 0.2, json_mode: bool = False) -> str:
     """Send one prompt, get the text reply back.
 
@@ -58,7 +72,7 @@ def ask_llm(prompt: str, temperature: float = 0.2, json_mode: bool = False) -> s
             if getattr(exc, "code", None) in RETRY_CODES and attempt < len(RETRY_DELAYS):
                 time.sleep(RETRY_DELAYS[attempt])
                 continue
-            raise LLMError(f"The AI service failed ({type(exc).__name__}). Please try again.") from exc
+            raise LLMError(_friendly_message(exc, model)) from exc
 
     text = (response.text or "").strip()
     if not text:

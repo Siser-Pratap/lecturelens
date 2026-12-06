@@ -10,6 +10,7 @@ from generate import (
     batch_chunks,
     generate_notes,
     generate_quiz,
+    normalise_label,
     parse_json,
     shuffle_options,
     spread_chunks,
@@ -130,6 +131,14 @@ def test_strip_latex():
     assert strip_latex("$\\mathcal{O}(1)$ and $n \\times n$") == "O(1) and n × n"
     assert strip_latex("costs $5 and $10 per month") == "costs $5 and $10 per month"  # money stays
     assert strip_latex("use `echo $HOME$x` here") == "use `echo $HOME$x` here"  # code stays
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("12:34", "12:34"), ("[1:02:05]", "1:02:05"), ("23335", "2:33:35"), ("50112", "5:01:12"),
+    ("2501", "25:01"), ("130", "1:30"), ("12", "12"), ("abc", "abc"),
+])
+def test_normalise_label(raw, expected):
+    assert normalise_label(raw) == expected
 
 
 def test_shuffle_keeps_the_correct_answer():

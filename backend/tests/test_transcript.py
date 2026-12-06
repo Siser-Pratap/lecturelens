@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from transcript import TranscriptError, chunk_segments, extract_video_id, format_timestamp
@@ -40,3 +42,52 @@ def test_chunking_keeps_start_times_and_all_words():
     assert [c["start_time"] for c in chunks] == [0.0, 150.0, 300.0, 450.0]
     assert sum(len(c["text"].split()) for c in chunks) == 1000
     assert chunks[1]["timestamp"] == "02:30"
+
+
+# ---------- error messages (the YouTube library is replaced by a stub) ----------
+
+import requests
+from youtube_transcript_api import AgeRestricted, IpBlocked, TranscriptsDisabled, VideoUnavailable, VideoUnplayable
+
+import transcript
+
+
+def _bare(exc_class):
+    """An instance without calling the library's __init__ (its signature varies by class)."""
+    return exc_class.__new__(exc_class)
+
+
+class _RaisingApi:
+    def __init__(self, exc):
+        self.exc = exc
+
+    def fetch(self, *args, **kwargs):
+        raise self.exc
+
+
+@pytest.mark.parametrize("exc, expected", [
+    (_bare(TranscriptsDisabled), "no captions"),
+    (_bare(VideoUnavailable), "unavailable or private"),
+    (_bare(AgeRestricted), "age-restricted"),
+    (_bare(VideoUnplayable), "can't be played"),
+    (_bare(IpBlocked), "blocking caption requests"),
+    (requests.exceptions.ConnectionError(), "Couldn't reach YouTube"),
+    (RuntimeError("boom"), "Couldn't fetch the transcript (RuntimeError)"),
+])
+def test_fetch_errors_have_clear_messages(monkeypatch, exc, expected):
+    monkeypatch.setattr(transcript, "YouTubeTranscriptApi", lambda: _RaisingApi(exc))
+    with pytest.raises(TranscriptError, match=re.escape(expected)):
+        transcript.fetch_segments(ID)
+
+
+def test_empty_captions_are_an_error(monkeypatch):
+    class Seg:
+        text, start, duration = "  \n ", 0.0, 1.0
+
+    class EmptyApi:
+        def fetch(self, *args, **kwargs):
+            return [Seg()]
+
+    monkeypatch.setattr(transcript, "YouTubeTranscriptApi", EmptyApi)
+    with pytest.raises(TranscriptError, match="captions are empty"):
+        transcript.fetch_segments(ID)

@@ -3,15 +3,21 @@
 import re
 from urllib.parse import parse_qs, urlparse
 
+import requests
 from youtube_transcript_api import (
+    AgeRestricted,
     NoTranscriptFound,
+    RequestBlocked,
     TranscriptsDisabled,
     VideoUnavailable,
+    VideoUnplayable,
     YouTubeTranscriptApi,
 )
 
 VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
-CHUNK_WORDS = 400  # target size of one chunk
+# Target size of one chunk (~80 s of speech). Measured on two lectures: 200-word chunks found the
+# right passage for 10/13 test questions vs 5/13 with 400 words, because big chunks mix topics.
+CHUNK_WORDS = 200
 
 
 class TranscriptError(Exception):
@@ -55,19 +61,30 @@ def fetch_segments(video_id: str) -> list[dict]:
             first = next(iter(api.list(video_id)))
             fetched = first.fetch()
     except TranscriptsDisabled:
-        raise TranscriptError("This video has no captions, so it can't be processed.")
+        raise TranscriptError("This video has no captions, so it can't be processed. Try a video with captions (auto-generated ones are fine).")
     except VideoUnavailable:
         raise TranscriptError("This video is unavailable or private.")
+    except AgeRestricted:
+        raise TranscriptError("This video is age-restricted, so its captions can't be fetched.")
+    except VideoUnplayable:
+        raise TranscriptError("This video can't be played here (it may be members-only, region-locked or not yet live).")
+    except RequestBlocked:  # also covers IpBlocked
+        raise TranscriptError("YouTube is blocking caption requests from this network right now. Try again later or from another network.")
     except StopIteration:
         raise TranscriptError("No transcript was found for this video.")
-    except Exception as exc:  # network errors, blocked requests, etc.
-        raise TranscriptError(f"Couldn't fetch the transcript: {type(exc).__name__}")
+    except requests.exceptions.ConnectionError:
+        raise TranscriptError("Couldn't reach YouTube. Check your internet connection and try again.")
+    except Exception as exc:  # anything else the library raises
+        raise TranscriptError(f"Couldn't fetch the transcript ({type(exc).__name__}). Please try again.")
 
-    return [
+    segments = [
         {"text": s.text.replace("\n", " ").strip(), "start": s.start, "duration": s.duration}
         for s in fetched
         if s.text.strip()
     ]
+    if not segments:
+        raise TranscriptError("This video's captions are empty, so there is nothing to study.")
+    return segments
 
 
 def chunk_segments(segments: list[dict], chunk_words: int = CHUNK_WORDS) -> list[dict]:

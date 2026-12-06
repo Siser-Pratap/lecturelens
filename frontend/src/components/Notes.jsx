@@ -3,7 +3,16 @@ import { getNotes } from "../api";
 import { MarkdownWithTimestamps } from "../timestamps";
 import { ErrorBox, Loading } from "./Status";
 
-export default function Notes({ videoId, active, onSeek }) {
+/** "## Binary search [31:20]" headings -> ["Binary search", ...] (skips "Key takeaways") */
+function sectionTopics(markdown) {
+  return markdown
+    .split("\n")
+    .filter((line) => line.startsWith("## "))
+    .map((line) => line.slice(3).replace(/\s*\[[^\]]*\]\s*$/, "").trim())
+    .filter((topic) => topic && topic.toLowerCase() !== "key takeaways");
+}
+
+export default function Notes({ videoId, active, onSeek, onTopics }) {
   const [state, setState] = useState({ status: "idle" });
   const requestRef = useRef(0); // only the latest request may update the screen
   const startedRef = useRef(false);
@@ -12,9 +21,13 @@ export default function Notes({ videoId, active, onSeek }) {
     const id = ++requestRef.current;
     setState({ status: "loading" });
     getNotes(videoId)
-      .then((data) => id === requestRef.current && setState({ status: "done", data }))
+      .then((data) => {
+        if (id !== requestRef.current) return;
+        setState({ status: "done", data });
+        onTopics?.(sectionTopics(data.notes));
+      })
       .catch((err) => id === requestRef.current && setState({ status: "error", message: err.message }));
-  }, [videoId]);
+  }, [videoId, onTopics]);
 
   // Generate notes the first time the tab is opened (once, even under StrictMode's double effects)
   useEffect(() => {

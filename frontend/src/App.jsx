@@ -32,6 +32,7 @@ function Workspace({ video }) {
   const playerRef = useRef(null);
   const [tab, setTab] = useState("notes");
   const [opened, setOpened] = useState({ notes: true }); // tabs mount on first visit, then stay mounted
+  const [topics, setTopics] = useState([]); // notes' section topics, used for chat suggestions
 
   const seek = useCallback((seconds) => {
     playerRef.current?.seekTo(seconds);
@@ -83,9 +84,9 @@ function Workspace({ video }) {
             hidden={tab !== t.id}
             className={`min-h-0 flex-1 p-4 sm:p-5 ${t.id === "chat" ? "flex flex-col" : "overflow-y-auto"}`}
           >
-            {opened[t.id] && t.id === "notes" && <Notes videoId={video.video_id} active={tab === "notes"} onSeek={seek} />}
+            {opened[t.id] && t.id === "notes" && <Notes videoId={video.video_id} active={tab === "notes"} onSeek={seek} onTopics={setTopics} />}
             {opened[t.id] && t.id === "quiz" && <Quiz videoId={video.video_id} active={tab === "quiz"} onSeek={seek} />}
-            {opened[t.id] && t.id === "chat" && <Chat videoId={video.video_id} onSeek={seek} />}
+            {opened[t.id] && t.id === "chat" && <Chat videoId={video.video_id} onSeek={seek} topics={topics} />}
           </div>
         ))}
       </section>

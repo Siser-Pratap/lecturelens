@@ -114,22 +114,59 @@ and a few headings lose their label when the model invents a time that matches n
 
 ## Phase 5 – Frontend (2 days)
 
-- [ ] `UrlInput`: paste link, "processing…" state
-- [ ] `VideoPlayer`: YouTube IFrame API, exposes `seekTo(seconds)`
-- [ ] Tabs: Notes | Quiz | Chat
-- [ ] `Chat`: regex `[mm:ss]` in answers → buttons that seek the player
-- [ ] `Quiz`: choose answer, show right/wrong, final score
+- [x] `UrlInput`: paste link, "processing…" state
+- [x] `VideoPlayer`: YouTube IFrame API, exposes `seekTo(seconds)`
+- [x] Tabs: Notes | Quiz | Chat
+- [x] `Chat`: regex `[mm:ss]` in answers → buttons that seek the player
+- [x] `Quiz`: choose answer, show right/wrong, final score
 
 **Done when:** the full flow works in the browser without touching the terminal.
 
+Result: tested end to end in Chrome (Playwright, desktop + 390 px mobile) on MIT 6.006 Lecture 1:
+invalid link -> error; process -> player; notes, quiz (10 questions -> score + review) and chat all work,
+and every timestamp click moves the player to the right second (e.g. 15:21 -> 921.8 s). Notes/quiz
+load once per video and keep their state when switching tabs. Bugs found and fixed while testing:
+StrictMode's double effect sent two quiz/notes requests and the later reply replaced a quiz mid-answer;
+chat answers could contain LaTeX.
+
+Found while testing (retrieval quality, not UI): "what is the word RAM model?" misses the chunk that
+introduces it (rank 5, score 0.11), because 400-word chunks mix topics and the term appears only at
+the end of one. Smaller, overlapping chunks would fix this and make timestamps more precise.
+
+**Follow-up: chunk size re-tuned.** Measured on 13 questions across both lectures (does search return
+the chunk where the topic is named, with the same ~1,600 words sent to the LLM):
+
+| Chunks | Top k | Found | Lowest on-topic score | Highest off-topic score |
+|---|---|---|---|---|
+| 400 words | 4 | 5/13 | 0.27 | 0.30 |
+| **200 words** | **8** | **10/13** | **0.42** | **0.31** |
+| 200 words, 50 overlap | 8 | 9/13 | 0.37 | 0.33 |
+| 150 words | 10 | 8/13 | 0.33 | 0.29 |
+
+Chose 200 words, no overlap, k=8, cut-off 0.35 (no overlap keeps notes/quiz free of repeated text).
+"word RAM" now ranks 1st (36:12) and is answered 3/3 times. Most remaining misses were questions whose
+topic is named in passing long before it is taught; there the top hit is the actual explanation.
+Side effects fixed: generic chat suggestions no longer cleared the cut-off on long lectures, so
+suggestions are now built from the notes' section topics ("Explain: <topic>", scores 0.53-0.75);
+Gemini sometimes wrote quiz timestamps without colons ("23335" for 2:33:35), now normalised.
+
 ## Phase 6 – Polish for demo (1 day)
 
-- [ ] Errors: invalid URL, no captions, LLM failure
-- [ ] Pick 2 good demo videos, test end to end
-- [ ] README: setup steps, architecture diagram, screenshots
-- [ ] Record a 2-minute backup demo video
+- [x] Errors: invalid URL, no captions, LLM failure
+- [x] Pick 2 good demo videos, test end to end
+- [x] README: setup steps, architecture diagram, screenshots
+- [ ] Record a 2-minute backup demo video (to do by hand: headless test browsers can't play YouTube video)
 
 **Done when:** someone else can clone, follow the README and run it.
+
+Result: copied exactly the files git ships into an empty folder, followed the README (new venv,
+`pip install`, `.env`, `npm install`, both servers) and ran the browser test against an empty database:
+all steps passed. Error messages now cover: invalid link, no captions, empty captions, age-restricted,
+unplayable, YouTube blocking the network, no internet, invalid API key, unknown model, rate limit/quota,
+timeout, and backend not running (each checked by tests; LLM failure and backend down also checked in
+the browser). Demo videos: MIT 6.006 Lecture 1 (46 min) and the freeCodeCamp algorithms course (5 h 22 min).
+`npm audit` flagged postcss-selector-parser (build-time only, via the typography plugin); an npm
+`overrides` entry pins the patched 6.1.x, giving 0 vulnerabilities.
 
 **Total: ~7–9 working days.**
 

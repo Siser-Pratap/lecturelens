@@ -11,10 +11,10 @@ from typing import Callable
 from formatting import strip_latex
 from llm import ask_llm
 
-TOP_K = 4
-# Measured on a real lecture: relevant questions score ~0.55-0.75,
-# off-topic ones ~0.15. Below this we skip the LLM entirely.
-MIN_SCORE = 0.3
+TOP_K = 8  # 8 chunks x ~200 words = ~1,600 words of context
+# Measured with 200-word chunks on two lectures: on-topic questions scored 0.42-0.80,
+# off-topic ones at most 0.31. Below this we skip the LLM entirely.
+MIN_SCORE = 0.35
 NOT_COVERED_TOKEN = "NOT_COVERED"
 NOT_COVERED_ANSWER = "This isn't covered in this video."
 
