@@ -10,11 +10,11 @@ React (Vite) + Tailwind · FastAPI · sentence-transformers · ChromaDB · LLM A
 
 ## Run locally
 
-**Backend**
+**Backend** (Python 3.10+; developed on 3.12. On macOS the system `python3` is 3.9, so use `python3.12`)
 
 ```bash
 cd backend
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # add your LLM API key (needed from Phase 3)

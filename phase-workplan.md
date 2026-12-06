@@ -50,7 +50,7 @@ lecturelens/
 - [x] Create folders, Python virtual env, FastAPI hello-world
 - [x] Vite React app with Tailwind
 - [ ] Get an LLM API key (needed from Phase 3), put it in `backend/.env`
-- [x] Git repo (GitHub remote: pending), `.gitignore` (venv, node_modules, .env, chroma data)
+- [x] Git repo + GitHub remote (github.com/Siser-Pratap/lecturelens), `.gitignore` (venv, node_modules, .env, chroma data)
 
 **Done when:** `localhost:8000/docs` opens, and the React app calls `/health` and shows "ok".
 
