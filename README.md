@@ -37,6 +37,9 @@ flowchart LR
   parallel, then the parts are merged into one set of notes.
 - **Quiz** (`POST /quiz`): Gemini returns JSON with an answer and three wrong options per question. Each
   question is validated, a bad reply is retried once, and the options are shuffled in code.
+- **Broad questions** ("What's this video about?") match no single passage, so they are recognised by
+  meaning and answered from passages spread across the whole video plus the best matches.
+- **Short videos** (8 chunks or fewer) are sent to Gemini whole, so it can judge relevance itself.
 - Timestamps the model invents are removed, so every button points to a real moment in the video.
 
 | Layer | Choice |

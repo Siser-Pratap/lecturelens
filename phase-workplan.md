@@ -177,3 +177,20 @@ the browser). Demo videos: MIT 6.006 Lecture 1 (46 min) and the freeCodeCamp alg
 - **No captions:** some videos have none — show a clear error; pick demo videos with captions.
 - **YouTube blocking:** transcript fetching works locally but can be blocked from cloud servers. Only matters if deployed later.
 - **Model download:** the embedding model downloads ~90 MB on first run, so the first request is slow.
+
+---
+
+## After the prototype: fixes from trying it
+
+**Broad questions got "not covered".** "What's this video about?" and "What does this video teach
+us?" scored 0.21-0.35 against every chunk (under the 0.35 cut-off), because an overview question matches
+no single ~80-second passage. A misspelled word ("physiscs": 0.06 vs "physics": 0.48) has the same
+effect. Fixes in `chat.py`:
+- Overview questions are detected by embedding similarity to 11 example questions (overview questions
+  0.52-0.93, specific ones mostly 0.10-0.40; threshold 0.5). They are answered from 8 chunks spread across
+  the video plus the 4 best matches, with no cut-off. A wrong guess is harmless because the best matches
+  are still included.
+- Videos with 8 chunks or fewer (about 11 minutes or less) are sent whole, and Gemini decides.
+Checked live: overview questions now answered on a 6-minute clip, a 46-minute and a 5-hour lecture;
+off-topic questions are still refused; specific questions unchanged.
+

@@ -1,10 +1,20 @@
 """Chat tests with a stub store and a fake LLM: no network, no model download."""
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 import main
-from chat import MIN_SCORE, NOT_COVERED_ANSWER, answer_question, build_prompt, clean_citations, to_seconds
+from chat import (
+    MIN_SCORE,
+    NOT_COVERED_ANSWER,
+    OVERVIEW_EXAMPLES,
+    answer_question,
+    build_prompt,
+    clean_citations,
+    spread,
+    to_seconds,
+)
 from llm import LLMError
 
 CHUNKS = [
@@ -15,14 +25,27 @@ CHUNKS = [
 
 
 class StubStore:
-    def __init__(self, results):
-        self.results = results
+    """search() returns `results`; the video has `total` chunks (default: long, so search is used).
+    `overview=True` makes every question look like a broad "what is this video about" question."""
+
+    def __init__(self, results, total=100, overview=False):
+        self.results, self.total, self.overview = results, total, overview
 
     def search(self, video_id, question, k=4):
         return self.results[:k]
 
     def count(self, video_id):
-        return len(self.results)
+        return self.total
+
+    def get_chunks(self, video_id):
+        all_chunks = [
+            {"index": i, "start_time": i * 60.0, "timestamp": f"{i:02d}:00", "text": f"part {i}"} for i in range(self.total)
+        ]
+        return sorted({c["index"]: c for c in all_chunks + self.results}.values(), key=lambda c: c["index"])
+
+    def embed(self, texts):
+        like_examples = lambda t: t in OVERVIEW_EXAMPLES or self.overview
+        return np.array([[1.0, 0.0] if like_examples(t) else [0.0, 1.0] for t in texts])
 
 
 class FakeLLM:
@@ -91,6 +114,33 @@ def test_low_similarity_skips_the_llm():
     assert llm.prompts == []
 
 
+def test_short_video_sends_everything_and_skips_the_cut_off():
+    # 3 chunks, all weak matches (e.g. a typo like "physiscs"): the LLM still gets the whole video
+    weak = [{**c, "score": 0.05} for c in CHUNKS]
+    llm = FakeLLM("It is about recursion [1:41:11].")
+    result = answer_question(StubStore(weak, total=3), "vid", "What is recursoin?", ask=llm)
+    assert result["covered"] is True
+    assert len(llm.prompts) == 1 and "complete transcript" in llm.prompts[0]
+
+
+def test_overview_question_uses_spread_plus_best_matches():
+    weak = [{**c, "score": 0.2} for c in CHUNKS]  # under MIN_SCORE, but overview skips the cut-off
+    llm = FakeLLM("An overview [02:05] [1:43:43].")
+    result = answer_question(StubStore(weak, total=200, overview=True), "vid", "What's this video about", ask=llm)
+    assert result["covered"] is True
+    prompt = llm.prompts[0]
+    assert "samples from across the whole video" in prompt
+    assert "[02:05] welcome to the course" in prompt and "part 199" in prompt  # first and last parts
+    assert "call the function on smaller sub-lists" in prompt  # the best match is included too
+    assert [c["timestamp"] for c in result["citations"]] == ["02:05", "1:43:43"]
+
+
+def test_spread_picks_evenly_including_ends():
+    items = [{"index": i} for i in range(100)]
+    assert [c["index"] for c in spread(items, 5)] == [0, 25, 50, 74, 99]
+    assert spread(items[:3], 5) == items[:3]
+
+
 @pytest.mark.parametrize("reply", ["NOT_COVERED", "not_covered.", "  NOT_COVERED\n"])
 def test_llm_says_not_covered(reply):
     result = answer_question(StubStore(CHUNKS), "vid", "unrelated?", ask=FakeLLM(reply))
@@ -107,7 +157,7 @@ def client(monkeypatch):
 
 
 def test_chat_endpoint_unprocessed_video_is_404(monkeypatch):
-    monkeypatch.setattr(main, "get_store", lambda: StubStore([]))
+    monkeypatch.setattr(main, "get_store", lambda: StubStore([], total=0))
     res = TestClient(main.app).post("/chat", json={"video_id": "nope", "question": "hi"})
     assert res.status_code == 404
 
