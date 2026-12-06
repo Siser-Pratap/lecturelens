@@ -54,6 +54,11 @@ def test_clean_citations_keeps_real_drops_invented_and_normalises():
     assert [c["timestamp"] for c in cited] == ["1:43:43", "1:41:11", "02:05"]
 
 
+def test_clean_citations_accepts_single_digit_parts():
+    cleaned, _ = clean_citations("See [1:41:11] and [1:41:11] vs [2:5].", CHUNKS)
+    assert cleaned == "See [1:41:11] and [1:41:11] vs [02:05]."
+
+
 def test_clean_citations_splits_grouped_labels():
     cleaned, cited = clean_citations("Base cases [1:41:11, 9:99:99; 1:43:43].", CHUNKS)
     assert cleaned == "Base cases [1:41:11][1:43:43]."

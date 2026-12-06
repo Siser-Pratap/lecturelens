@@ -57,6 +57,17 @@ curl -X POST localhost:8000/chat -H "Content-Type: application/json" \
 Returns `answer` (with `[mm:ss]` citations), `covered`, `citations` (timestamp + `start_time` in seconds,
 for seeking the player) and `sources` (the chunks the answer could use).
 
+**Try Phase 4**
+
+```bash
+curl -X POST localhost:8000/notes -H "Content-Type: application/json" -d '{"video_id": "8hly31xKli0"}'
+curl -X POST localhost:8000/quiz  -H "Content-Type: application/json" -d '{"video_id": "8hly31xKli0", "num_questions": 10}'
+```
+
+`/notes` returns Markdown notes with `[mm:ss]` labels on headings (plus `sections` with `start_time`).
+`/quiz` returns questions with `options`, `answer_index`, `explanation` and the `timestamp` to review.
+Long videos take longer: ~5 s for a 45-minute lecture, ~30 s for a 5-hour one.
+
 **Frontend** (in a second terminal)
 
 ```bash

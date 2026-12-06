@@ -94,12 +94,23 @@ near misses (Dijkstra 0.40, dynamic programming 0.36). Note: a citation points t
 
 ## Phase 4 – Notes and quiz (1 day)
 
-- [ ] `generate.py`: notes prompt (headings + bullets)
-- [ ] Quiz prompt: 10 MCQs returned as JSON; validate, retry once on bad JSON
-- [ ] Long videos: summarise in batches of chunks, then combine
-- [ ] Endpoints `POST /notes`, `POST /quiz`
+- [x] `generate.py`: notes prompt (headings + bullets)
+- [x] Quiz prompt: 10 MCQs returned as JSON; validate, retry once on bad JSON
+- [x] Long videos: summarise in batches of chunks, then combine
+- [x] Endpoints `POST /notes`, `POST /quiz`
 
 **Done when:** both return well-structured output for a 30–60 minute lecture.
+
+Result: MIT 6.006 Lecture 1 (46 min, 15 chunks) gives 4-section notes in ~5 s (2 LLM calls) and a
+10-question quiz in ~5 s spread from 00:00 to 44:46. The 5h22m lecture gives notes in ~30 s
+(10 parallel batches + 1 merge). Fixes found by testing on real output:
+- Gemini writes LaTeX (`$O(n)$`) even when told not to, so `strip_latex` converts it to plain text.
+- The correct quiz option was usually the longest (9/10 on one quiz). Asking for `answer` +
+  `wrong_options` separately with a same-length rule brought the answer/wrong length ratio to ~1.0;
+  options are then shuffled in code (LLMs also favour certain answer positions).
+- Labels like `[3:5:31]` are now normalised to `[3:05:31]`.
+Known limits: for very long videos the merge step mostly concatenates part notes (~75 headings for 5 h),
+and a few headings lose their label when the model invents a time that matches no chunk.
 
 ## Phase 5 – Frontend (2 days)
 

@@ -18,7 +18,7 @@ NOT_COVERED_TOKEN = "NOT_COVERED"
 NOT_COVERED_ANSWER = "This isn't covered in this video."
 
 # [12:34], [1:02:05], and grouped ones like [12:34, 1:02:05] (models sometimes do that)
-LABEL = r"\d{1,2}(?::\d{2}){1,2}"
+LABEL = r"\d{1,2}(?::\d{1,2}){1,2}"  # loose on purpose: [3:5:31] -> 3:05:31
 TIMESTAMP_RE = re.compile(rf"\[\s*({LABEL}(?:\s*[,;]\s*{LABEL})*)\s*\]")
 
 PROMPT = """You are a teaching assistant helping a student understand a lecture video.
@@ -73,7 +73,7 @@ def clean_citations(answer: str, chunks: list[dict]) -> tuple[str, list[dict]]:
 
     cleaned = TIMESTAMP_RE.sub(replace, answer)
     cleaned = re.sub(r"[ \t]+([.,;:!?])", r"\1", cleaned)  # tidy spaces left by removed labels
-    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+    cleaned = re.sub(r"(?<=\S)[ \t]{2,}", " ", cleaned).strip()  # keep line-start indentation
     return cleaned, cited
 
 

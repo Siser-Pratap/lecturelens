@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from chat import answer_question
+from generate import generate_notes, generate_quiz
 from llm import LLMError
 from transcript import TranscriptError, chunk_segments, extract_video_id, fetch_segments
 from vectorstore import get_store
@@ -31,6 +32,15 @@ class SearchRequest(BaseModel):
 class ChatRequest(BaseModel):
     video_id: str
     question: str = Field(min_length=1, max_length=1000)
+
+
+class VideoRequest(BaseModel):
+    video_id: str
+
+
+class QuizRequest(BaseModel):
+    video_id: str
+    num_questions: int = Field(default=10, ge=3, le=20)
 
 
 @app.get("/health")
@@ -74,5 +84,23 @@ def chat(req: ChatRequest):
     store = _require_processed(req.video_id)
     try:
         return answer_question(store, req.video_id, req.question)
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/notes")
+def notes(req: VideoRequest):
+    store = _require_processed(req.video_id)
+    try:
+        return generate_notes(store.get_chunks(req.video_id))
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/quiz")
+def quiz(req: QuizRequest):
+    store = _require_processed(req.video_id)
+    try:
+        return generate_quiz(store.get_chunks(req.video_id), n=req.num_questions)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
