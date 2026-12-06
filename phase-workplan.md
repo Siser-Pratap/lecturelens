@@ -78,12 +78,19 @@ around 0.3 looks right for Phase 3. NumPy and ChromaDB give identical rankings a
 
 ## Phase 3 – Chat with timestamps (1–2 days)
 
-- [ ] `llm.py`: single `ask_llm(prompt)` function
-- [ ] Endpoint `POST /chat` with `{video_id, question}`
-- [ ] Prompt gives each chunk with its `[mm:ss]` label; answer only from chunks, cite timestamps, else "not covered in this video"
-- [ ] If best similarity is very low, return "not covered" without calling the LLM
+- [x] `llm.py`: single `ask_llm(prompt)` function
+- [x] Endpoint `POST /chat` with `{video_id, question}`
+- [x] Prompt gives each chunk with its `[mm:ss]` label; answer only from chunks, cite timestamps, else "not covered in this video"
+- [x] If best similarity is very low, return "not covered" without calling the LLM
 
 **Done when:** answers carry correct timestamps and off-topic questions get "not covered".
+
+Result: model `gemini-3.5-flash-lite` (~1 s per answer; `gemini-3.8-flash` took 60 s+, `gemini-2.5-flash`
+is no longer offered to new keys). Answers cite the right chunks; invented timestamps are dropped and
+grouped ones like `[1:41:11, 4:40:30]` are split into one label per bracket. "Not covered" works in two
+layers: cut-off 0.3 skips the LLM (sourdough 0.14, neural networks 0.295), and the LLM itself refuses
+near misses (Dijkstra 0.40, dynamic programming 0.36). Note: a citation points to the start of a
+~400-word chunk (~2-3 min), not the exact sentence.
 
 ## Phase 4 – Notes and quiz (1 day)
 

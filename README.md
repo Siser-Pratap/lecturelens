@@ -17,7 +17,7 @@ cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # add your LLM API key (needed from Phase 3)
+cp .env.example .env   # add your Gemini API key (needed from Phase 3)
 uvicorn main:app --reload
 ```
 
@@ -46,6 +46,16 @@ curl -X POST localhost:8000/search -H "Content-Type: application/json" \
 
 The first `/process` call downloads the embedding model (~90 MB), so it is slow once.
 Embeddings are stored in `backend/chroma_data/` and survive restarts.
+
+**Try Phase 3** (needs `LLM_API_KEY` in `backend/.env`)
+
+```bash
+curl -X POST localhost:8000/chat -H "Content-Type: application/json" \
+  -d '{"video_id": "8hly31xKli0", "question": "what is recursion?"}'
+```
+
+Returns `answer` (with `[mm:ss]` citations), `covered`, `citations` (timestamp + `start_time` in seconds,
+for seeking the player) and `sources` (the chunks the answer could use).
 
 **Frontend** (in a second terminal)
 

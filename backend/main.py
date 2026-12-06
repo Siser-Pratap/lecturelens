@@ -2,6 +2,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from chat import answer_question
+from llm import LLMError
 from transcript import TranscriptError, chunk_segments, extract_video_id, fetch_segments
 from vectorstore import get_store
 
@@ -24,6 +26,11 @@ class SearchRequest(BaseModel):
     video_id: str
     question: str = Field(min_length=1)
     k: int = Field(default=4, ge=1, le=20)
+
+
+class ChatRequest(BaseModel):
+    video_id: str
+    question: str = Field(min_length=1, max_length=1000)
 
 
 @app.get("/health")
@@ -49,9 +56,23 @@ def process(req: ProcessRequest):
     }
 
 
+def _require_processed(video_id: str):
+    store = get_store()
+    if store.count(video_id) == 0:
+        raise HTTPException(status_code=404, detail="This video hasn't been processed yet.")
+    return store
+
+
 @app.post("/search")
 def search(req: SearchRequest):
-    store = get_store()
-    if store.count(req.video_id) == 0:
-        raise HTTPException(status_code=404, detail="This video hasn't been processed yet.")
+    store = _require_processed(req.video_id)
     return {"results": store.search(req.video_id, req.question, req.k)}
+
+
+@app.post("/chat")
+def chat(req: ChatRequest):
+    store = _require_processed(req.video_id)
+    try:
+        return answer_question(store, req.video_id, req.question)
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
