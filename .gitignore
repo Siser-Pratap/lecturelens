@@ -1,14 +1,49 @@
-# Python
-backend/.venv/
+# ---------- Secrets ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- Python ----------
+.venv/
+venv/
+env/
 __pycache__/
-*.pyc
-backend/.env
-backend/chroma_data/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 
-# Node
-frontend/node_modules/
-frontend/dist/
+# Local vector store data
+chroma_data/
 
-# OS / editor
+# ---------- Node / Vite ----------
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- Logs ----------
+*.log
+logs/
+
+# ---------- OS / editor ----------
 .DS_Store
+Thumbs.db
 .vscode/
+.idea/
+*.swp
+*.swo
+
+# ---------- Claude Code (personal settings) ----------
+.claude/settings.local.json
