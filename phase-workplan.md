@@ -16,7 +16,7 @@ Paste a YouTube URL → transcript → notes → quiz → chat with clickable ti
 | Transcript | `youtube-transcript-api` | Captions with timestamps, no API key |
 | Embeddings | `sentence-transformers` (`all-MiniLM-L6-v2`) | Free, runs on CPU |
 | Vector store | ChromaDB (local) | No setup or account |
-| LLM | One API (OpenAI / Gemini / Groq) | Wrapped in one function, easy to swap |
+| LLM | Google Gemini | Wrapped in one function, easy to swap |
 
 ## Folder structure
 
@@ -49,7 +49,7 @@ lecturelens/
 
 - [x] Create folders, Python virtual env, FastAPI hello-world
 - [x] Vite React app with Tailwind
-- [ ] Get an LLM API key (needed from Phase 3), put it in `backend/.env`
+- [x] Get an LLM API key (needed from Phase 3), put it in `backend/.env` (Gemini, as `LLM_API_KEY`)
 - [x] Git repo + GitHub remote (github.com/Siser-Pratap/lecturelens), `.gitignore` (venv, node_modules, .env, chroma data)
 
 **Done when:** `localhost:8000/docs` opens, and the React app calls `/health` and shows "ok".
@@ -65,9 +65,14 @@ lecturelens/
 
 ## Phase 2 – Embeddings and retrieval (1 day)
 
-- [ ] `vectorstore.py`: embed each chunk, store in ChromaDB with metadata `{video_id, start_time}`
-- [ ] `search(video_id, question, k=4)` → top chunks with scores
-- [ ] Write a manual NumPy cosine-similarity version once and compare with ChromaDB (interview prep)
+- [x] `vectorstore.py`: embed each chunk, store in ChromaDB with metadata `{video_id, start_time}`
+- [x] `search(video_id, question, k=4)` → top chunks with scores
+- [x] Write a manual NumPy cosine-similarity version once and compare with ChromaDB (interview prep)
+- [x] Endpoint `POST /search` with `{video_id, question, k}` (for checking retrieval)
+
+Result (5h22m algorithms lecture, 137 chunks): "what is recursion?" → top hit at 1:43:43 (score 0.72);
+an off-topic question ("how do I bake sourdough bread?") scores only ~0.14, so a "not covered" cut-off
+around 0.3 looks right for Phase 3. NumPy and ChromaDB give identical rankings and scores.
 
 **Done when:** "what is recursion?" returns chunks that actually discuss recursion.
 

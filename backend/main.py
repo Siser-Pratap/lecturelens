@@ -1,8 +1,9 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from transcript import TranscriptError, chunk_segments, extract_video_id, fetch_segments
+from vectorstore import get_store
 
 app = FastAPI(title="LectureLens API")
 
@@ -14,12 +15,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# In-memory store for the prototype: video_id -> list of chunks
-CHUNKS: dict[str, list[dict]] = {}
-
 
 class ProcessRequest(BaseModel):
     url: str
+
+
+class SearchRequest(BaseModel):
+    video_id: str
+    question: str = Field(min_length=1)
+    k: int = Field(default=4, ge=1, le=20)
 
 
 @app.get("/health")
@@ -36,10 +40,18 @@ def process(req: ProcessRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
     chunks = chunk_segments(segments)
-    CHUNKS[video_id] = chunks
+    get_store().add_chunks(video_id, chunks)  # embed + store in ChromaDB
     return {
         "video_id": video_id,
         "chunk_count": len(chunks),
         "duration_seconds": round(segments[-1]["start"] + segments[-1]["duration"]) if segments else 0,
         "preview": chunks[:2],  # first two chunks, handy for checking
     }
+
+
+@app.post("/search")
+def search(req: SearchRequest):
+    store = get_store()
+    if store.count(req.video_id) == 0:
+        raise HTTPException(status_code=404, detail="This video hasn't been processed yet.")
+    return {"results": store.search(req.video_id, req.question, req.k)}

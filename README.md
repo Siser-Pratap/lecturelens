@@ -37,6 +37,16 @@ curl -X POST localhost:8000/process -H "Content-Type: application/json" \
   -d '{"url": "https://www.youtube.com/watch?v=8hly31xKli0"}'
 ```
 
+**Try Phase 2** (after processing the video above)
+
+```bash
+curl -X POST localhost:8000/search -H "Content-Type: application/json" \
+  -d '{"video_id": "8hly31xKli0", "question": "what is recursion?"}'
+```
+
+The first `/process` call downloads the embedding model (~90 MB), so it is slow once.
+Embeddings are stored in `backend/chroma_data/` and survive restarts.
+
 **Frontend** (in a second terminal)
 
 ```bash
